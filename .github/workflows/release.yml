@@ -63,13 +63,14 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Ensure Android SDK Platform 37 is available
+      - name: Accept licenses and ensure Android SDK Platform 37 is available
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-37.0" || sdkmanager "platforms;android-37" || true
+          SDK_MANAGER="${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDK_MANAGER" ]; then
+            SDK_MANAGER="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1)"
+          fi
+          yes | "$SDK_MANAGER" --licenses > /dev/null || true
+          "$SDK_MANAGER" "platform-tools" "platforms;android-37.0" || "$SDK_MANAGER" "platform-tools" "platforms;android-37" || true
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
