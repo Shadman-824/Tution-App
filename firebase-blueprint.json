@@ -1,0 +1,133 @@
+{
+  "entities": {
+    "TutorProfile": {
+      "title": "TutorProfile",
+      "description": "User's AI-trained tuition preferences, home location, and notification settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "displayName": { "type": "string" },
+        "homeAddress": { "type": "string" },
+        "homeLat": { "type": "number" },
+        "homeLng": { "type": "number" },
+        "preferredSubjects": { "type": "array" },
+        "preferredLevels": { "type": "array" },
+        "minSalary": { "type": "integer" },
+        "currency": { "type": "string" },
+        "maxDistanceKm": { "type": "number" },
+        "preferredDaysPerWeek": { "type": "integer" },
+        "preferredTiming": { "type": "string" },
+        "tutorGenderPreference": { "type": "string" },
+        "trainingSummary": { "type": "string" },
+        "matchThreshold": { "type": "integer" },
+        "metaConnected": { "type": "boolean" },
+        "notificationsEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client sends FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client sends FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "displayName", "homeAddress", "homeLat", "homeLng", "preferredSubjects", "preferredLevels", "minSalary", "currency", "maxDistanceKm", "preferredDaysPerWeek", "preferredTiming", "tutorGenderPreference", "trainingSummary", "matchThreshold", "metaConnected", "notificationsEnabled", "createdAt", "updatedAt"]
+    },
+    "TuitionSource": {
+      "title": "TuitionSource",
+      "description": "Saved Facebook group links or external tuition app sources.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "url": { "type": "string" },
+        "sourceType": { "type": "string", "enum": ["FACEBOOK_GROUP", "TUITION_APP", "TELEGRAM_CHANNEL", "WEB_BOARD"] },
+        "packageName": { "type": "string" },
+        "fbGroupId": { "type": "string" },
+        "active": { "type": "boolean" },
+        "postCount": { "type": "integer" },
+        "lastSyncedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "url", "sourceType", "packageName", "fbGroupId", "active", "postCount", "createdAt", "updatedAt"]
+    },
+    "TuitionMatch": {
+      "title": "TuitionMatch",
+      "description": "AI-analyzed tuition post with extracted salary, contacts, location, distance, and suitability score.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "sourceId": { "type": "string" },
+        "sourceName": { "type": "string" },
+        "sourceType": { "type": "string", "enum": ["FACEBOOK_GROUP", "TUITION_APP", "SHARED_POST", "TELEGRAM_CHANNEL", "WEB_BOARD"] },
+        "title": { "type": "string" },
+        "rawPostText": { "type": "string" },
+        "subjects": { "type": "array" },
+        "studentLevel": { "type": "string" },
+        "salaryText": { "type": "string" },
+        "salaryAmount": { "type": "integer" },
+        "currency": { "type": "string" },
+        "phoneNumbers": { "type": "array" },
+        "locationText": { "type": "string" },
+        "jobLat": { "type": "number" },
+        "jobLng": { "type": "number" },
+        "distanceKm": { "type": "number" },
+        "daysPerWeek": { "type": "string" },
+        "timing": { "type": "string" },
+        "matchScore": { "type": "integer" },
+        "suitable": { "type": "boolean" },
+        "matchReasons": { "type": "array" },
+        "concerns": { "type": "array" },
+        "status": { "type": "string", "enum": ["NEW", "SAVED", "CONTACTED", "DISMISSED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "sourceId", "sourceName", "sourceType", "title", "rawPostText", "subjects", "studentLevel", "salaryText", "salaryAmount", "currency", "phoneNumbers", "locationText", "jobLat", "jobLng", "distanceKm", "daysPerWeek", "timing", "matchScore", "suitable", "matchReasons", "concerns", "status", "createdAt", "updatedAt"]
+    },
+    "TrainingMessage": {
+      "title": "TrainingMessage",
+      "description": "Multi-turn AI training chat message.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "role": { "type": "string", "enum": ["USER", "ASSISTANT"] },
+        "content": { "type": "string" },
+        "profileUpdated": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "role", "content", "profileUpdated", "createdAt"]
+    },
+    "MatchAlert": {
+      "title": "MatchAlert",
+      "description": "Real-time notification alert when a suitable tuition offer is detected.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "matchId": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "matchScore": { "type": "integer" },
+        "seen": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "matchId", "title", "body", "matchScore", "seen", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/TutorProfile" },
+      "description": "Per-user AI-trained tutor preference profile."
+    },
+    "/users/{userId}/sources/{sourceId}": {
+      "schema": { "$ref": "#/entities/TuitionSource" },
+      "description": "Saved Facebook group links and external tuition apps."
+    },
+    "/users/{userId}/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/TuitionMatch" },
+      "description": "AI-analyzed tuition matches."
+    },
+    "/users/{userId}/chatMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/TrainingMessage" },
+      "description": "AI training chat history."
+    },
+    "/users/{userId}/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/MatchAlert" },
+      "description": "In-app real-time match notifications."
+    }
+  }
+}

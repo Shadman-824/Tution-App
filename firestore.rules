@@ -1,0 +1,244 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidStringList(val, maxSize) {
+      return val is list && val.size() <= maxSize && (val.size() == 0 || val[0] is string);
+    }
+
+    function isValidTutorProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.displayName is string && data.displayName.size() <= 120 &&
+        data.homeAddress is string && data.homeAddress.size() <= 300 &&
+        data.homeLat is number && data.homeLat >= -90 && data.homeLat <= 90 &&
+        data.homeLng is number && data.homeLng >= -180 && data.homeLng <= 180 &&
+        isValidStringList(data.preferredSubjects, 20) &&
+        isValidStringList(data.preferredLevels, 15) &&
+        data.minSalary is int && data.minSalary >= 0 && data.minSalary <= 10000000 &&
+        data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 12 &&
+        data.maxDistanceKm is number && data.maxDistanceKm >= 0 && data.maxDistanceKm <= 500 &&
+        data.preferredDaysPerWeek is int && data.preferredDaysPerWeek >= 0 && data.preferredDaysPerWeek <= 7 &&
+        data.preferredTiming is string && data.preferredTiming.size() <= 120 &&
+        data.tutorGenderPreference is string && data.tutorGenderPreference.size() <= 60 &&
+        data.trainingSummary is string && data.trainingSummary.size() <= 1500 &&
+        data.matchThreshold is int && data.matchThreshold >= 0 && data.matchThreshold <= 100 &&
+        data.metaConnected is bool &&
+        data.notificationsEnabled is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTuitionSource(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.url is string && data.url.size() <= 500 &&
+        data.sourceType is string && data.sourceType in ['FACEBOOK_GROUP', 'TUITION_APP', 'TELEGRAM_CHANNEL', 'WEB_BOARD'] &&
+        data.packageName is string && data.packageName.size() <= 200 &&
+        data.fbGroupId is string && data.fbGroupId.size() <= 120 &&
+        data.active is bool &&
+        data.postCount is int && data.postCount >= 0 && data.postCount <= 100000 &&
+        (!('lastSyncedAt' in data) || (data.lastSyncedAt is timestamp && data.lastSyncedAt <= request.time)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTuitionMatch(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.sourceId is string && data.sourceId.size() <= 128 &&
+        data.sourceName is string && data.sourceName.size() <= 120 &&
+        data.sourceType is string && data.sourceType in ['FACEBOOK_GROUP', 'TUITION_APP', 'SHARED_POST', 'TELEGRAM_CHANNEL', 'WEB_BOARD'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.rawPostText is string && data.rawPostText.size() <= 4000 &&
+        isValidStringList(data.subjects, 15) &&
+        data.studentLevel is string && data.studentLevel.size() <= 120 &&
+        data.salaryText is string && data.salaryText.size() <= 100 &&
+        data.salaryAmount is int && data.salaryAmount >= 0 && data.salaryAmount <= 10000000 &&
+        data.currency is string && data.currency.size() <= 12 &&
+        isValidStringList(data.phoneNumbers, 10) &&
+        data.locationText is string && data.locationText.size() <= 240 &&
+        data.jobLat is number && data.jobLat >= -90 && data.jobLat <= 90 &&
+        data.jobLng is number && data.jobLng >= -180 && data.jobLng <= 180 &&
+        data.distanceKm is number && data.distanceKm >= -1 && data.distanceKm <= 10000 &&
+        data.daysPerWeek is string && data.daysPerWeek.size() <= 60 &&
+        data.timing is string && data.timing.size() <= 120 &&
+        data.matchScore is int && data.matchScore >= 0 && data.matchScore <= 100 &&
+        data.suitable is bool &&
+        isValidStringList(data.matchReasons, 10) &&
+        isValidStringList(data.concerns, 10) &&
+        data.status is string && data.status in ['NEW', 'SAVED', 'CONTACTED', 'DISMISSED'] &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTrainingMessage(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.role is string && data.role in ['USER', 'ASSISTANT'] &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 4000 &&
+        data.profileUpdated is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidMatchAlert(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.matchId is string && data.matchId.size() <= 128 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.body is string && data.body.size() <= 400 &&
+        data.matchScore is int && data.matchScore >= 0 && data.matchScore <= 100 &&
+        data.seen is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().keys().hasAll([
+          'userId', 'displayName', 'homeAddress', 'homeLat', 'homeLng',
+          'preferredSubjects', 'preferredLevels', 'minSalary', 'currency',
+          'maxDistanceKm', 'preferredDaysPerWeek', 'preferredTiming',
+          'tutorGenderPreference', 'trainingSummary', 'matchThreshold',
+          'metaConnected', 'notificationsEnabled', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'homeAddress', 'homeLat', 'homeLng',
+          'preferredSubjects', 'preferredLevels', 'minSalary', 'currency',
+          'maxDistanceKm', 'preferredDaysPerWeek', 'preferredTiming',
+          'tutorGenderPreference', 'trainingSummary', 'matchThreshold',
+          'metaConnected', 'notificationsEnabled', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidTutorProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) && isValidId(userId) &&
+        isValidTutorProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'homeAddress', 'homeLat', 'homeLng',
+          'preferredSubjects', 'preferredLevels', 'minSalary', 'currency',
+          'maxDistanceKm', 'preferredDaysPerWeek', 'preferredTiming',
+          'tutorGenderPreference', 'trainingSummary', 'matchThreshold',
+          'metaConnected', 'notificationsEnabled', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /sources/{sourceId} {
+        allow get: if isOwner(userId) && isValidId(sourceId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(sourceId) &&
+          incoming().keys().hasAll([
+            'userId', 'name', 'url', 'sourceType', 'packageName',
+            'fbGroupId', 'active', 'postCount', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'name', 'url', 'sourceType', 'packageName',
+            'fbGroupId', 'active', 'postCount', 'lastSyncedAt', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidTuitionSource(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(sourceId) &&
+          isValidTuitionSource(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'url', 'sourceType', 'packageName', 'fbGroupId',
+            'active', 'postCount', 'lastSyncedAt', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(sourceId);
+      }
+
+      match /matches/{matchId} {
+        allow get: if isOwner(userId) && isValidId(matchId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(matchId) &&
+          incoming().keys().hasAll([
+            'userId', 'sourceId', 'sourceName', 'sourceType', 'title',
+            'rawPostText', 'subjects', 'studentLevel', 'salaryText',
+            'salaryAmount', 'currency', 'phoneNumbers', 'locationText',
+            'jobLat', 'jobLng', 'distanceKm', 'daysPerWeek', 'timing',
+            'matchScore', 'suitable', 'matchReasons', 'concerns', 'status',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'sourceId', 'sourceName', 'sourceType', 'title',
+            'rawPostText', 'subjects', 'studentLevel', 'salaryText',
+            'salaryAmount', 'currency', 'phoneNumbers', 'locationText',
+            'jobLat', 'jobLng', 'distanceKm', 'daysPerWeek', 'timing',
+            'matchScore', 'suitable', 'matchReasons', 'concerns', 'status',
+            'createdAt', 'updatedAt'
+          ]) &&
+          isValidTuitionMatch(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(matchId) &&
+          isValidTuitionMatch(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'distanceKm', 'jobLat', 'jobLng', 'locationText', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(matchId);
+      }
+
+      match /chatMessages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(messageId) &&
+          incoming().keys().hasAll(['userId', 'role', 'content', 'profileUpdated', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'role', 'content', 'profileUpdated', 'createdAt']) &&
+          isValidTrainingMessage(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(messageId);
+      }
+
+      match /alerts/{alertId} {
+        allow get: if isOwner(userId) && isValidId(alertId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(alertId) &&
+          incoming().keys().hasAll(['userId', 'matchId', 'title', 'body', 'matchScore', 'seen', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'matchId', 'title', 'body', 'matchScore', 'seen', 'createdAt']) &&
+          isValidMatchAlert(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(alertId) &&
+          isValidMatchAlert(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['seen']);
+
+        allow delete: if isOwner(userId) && isValidId(alertId);
+      }
+    }
+  }
+}

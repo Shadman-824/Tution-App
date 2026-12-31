@@ -1,0 +1,6 @@
+{
+  "name": "TutorScout",
+  "description": "AI-powered tuition discovery dashboard. Save Facebook groups and tuition apps, train your preferences and home location in AI chat, extract salaries and phone numbers, and measure Google Maps distance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
